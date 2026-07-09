@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Blaster — Professional Email Campaign Tool</title>
+  <meta name="description" content="Send professional email blasts with scheduling, templates, and rate limiting">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <h1>Email Blaster</h1>
+      </div>
+    </div>
+    <nav class="header-nav">
+      <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-tab" data-tab="compose" onclick="switchTab('compose')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/></svg>
+        Compose
+      </button>
+    </nav>
+    <div class="header-right">
+      <div id="smtp-indicator" class="smtp-indicator disconnected">
+        <span class="indicator-dot"></span>
+        <span class="indicator-text">Not Connected</span>
+      </div>
+      <div class="user-menu">
+        <span class="user-name" id="user-display">👤 admin</span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()" title="Logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== DASHBOARD VIEW ==================== -->
+  <main id="view-dashboard" class="main-content view active">
+    <div class="dashboard-grid">
+      <!-- Stat Cards Row -->
+      <div class="stat-cards">
+        <div class="stat-card" id="stat-total">
+          <div class="stat-icon stat-icon-total">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="dash-total-sent">0</span>
+            <span class="stat-label">Total Terkirim</span>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-success">
+          <div class="stat-icon stat-icon-success">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="dash-success">0</span>
+            <span class="stat-label">Berhasil</span>
+          </div>
+          <span class="stat-badge stat-badge-success" id="dash-rate">0%</span>
+        </div>
+        <div class="stat-card" id="stat-failed">
+          <div class="stat-icon stat-icon-failed">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="dash-failed">0</span>
+            <span class="stat-label">Gagal</span>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-scheduled">
+          <div class="stat-icon stat-icon-scheduled">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="dash-scheduled">0</span>
+            <span class="stat-label">Terjadwal</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: SMTP Status + Quick Actions + Recent Activity -->
+      <div class="dashboard-bottom">
+        <!-- SMTP Status Card -->
+        <div class="card dash-card">
+          <div class="card-header">
+            <h2>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              SMTP Status
+            </h2>
+            <button class="btn btn-sm btn-accent" onclick="openModal('smtp-modal')">Configure</button>
+          </div>
+          <div id="dash-smtp-status" class="smtp-status-display">
+            <div class="smtp-status-row">
+              <span class="smtp-status-label">Status</span>
+              <span class="smtp-status-value" id="dash-smtp-connected">
+                <span class="indicator-dot-sm disconnected"></span> Disconnected
+              </span>
+            </div>
+            <div class="smtp-status-row" id="dash-smtp-email-row" style="display:none;">
+              <span class="smtp-status-label">Email</span>
+              <span class="smtp-status-value" id="dash-smtp-email">-</span>
+            </div>
+            <div class="smtp-status-row" id="dash-smtp-host-row" style="display:none;">
+              <span class="smtp-status-label">Server</span>
+              <span class="smtp-status-value" id="dash-smtp-host">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions Card -->
+        <div class="card dash-card">
+          <div class="card-header">
+            <h2>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Quick Actions
+            </h2>
+          </div>
+          <div class="quick-actions">
+            <button class="quick-action-btn" onclick="switchTab('compose')">
+              <span class="qa-icon">✏️</span>
+              <span>Compose Email</span>
+            </button>
+            <button class="quick-action-btn" onclick="openModal('smtp-modal')">
+              <span class="qa-icon">⚙️</span>
+              <span>SMTP Config</span>
+            </button>
+            <button class="quick-action-btn" onclick="switchTab('compose'); setTimeout(() => document.getElementById('recipients').focus(), 200)">
+              <span class="qa-icon">🚀</span>
+              <span>New Blast</span>
+            </button>
+            <button class="quick-action-btn" onclick="switchTab('compose'); saveTemplate()">
+              <span class="qa-icon">📋</span>
+              <span>Templates</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="card dash-card dash-card-wide">
+        <div class="card-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Recent Activity
+          </h2>
+          <span class="text-muted" id="dash-templates-count">0 templates saved</span>
+        </div>
+        <div id="dash-recent-activity" class="status-log">
+          <div class="empty-state">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <p>Belum ada aktivitas. Mulai compose email pertama Anda!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== COMPOSE VIEW ==================== -->
+  <main id="view-compose" class="main-content view">
+    <!-- Left Column: Email Composer -->
+    <section class="composer-section">
+      <div class="card">
+        <div class="card-header">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/></svg>
+            Compose Email
+          </h2>
+        </div>
+
+        <!-- Recipients -->
+        <div class="form-group">
+          <label for="recipients">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            Recipients
+          </label>
+          <textarea id="recipients" class="input-field" rows="3" placeholder="Pisahkan email dengan koma, titik koma, atau baris baru&#10;contoh: user1@email.com, user2@email.com"></textarea>
+          <span class="field-hint" id="recipient-count">0 recipient(s)</span>
+        </div>
+
+        <!-- Subject -->
+        <div class="form-group">
+          <label for="subject">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+            Subject
+          </label>
+          <input id="subject" type="text" class="input-field" placeholder="Masukkan subjek email...">
+        </div>
+
+        <!-- Body (Quill Editor) -->
+        <div class="form-group">
+          <label>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Body Email
+          </label>
+          <div id="quill-toolbar">
+            <span class="ql-formats">
+              <select class="ql-header">
+                <option value="">Normal</option>
+                <option value="1">Heading 1</option>
+                <option value="2">Heading 2</option>
+                <option value="3">Heading 3</option>
+              </select>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-bold"></button>
+              <button class="ql-italic"></button>
+              <button class="ql-underline"></button>
+              <button class="ql-strike"></button>
+            </span>
+            <span class="ql-formats">
+              <select class="ql-color"></select>
+              <select class="ql-background"></select>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-list" value="ordered"></button>
+              <button class="ql-list" value="bullet"></button>
+              <select class="ql-align"></select>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-link"></button>
+              <button class="ql-image"></button>
+              <button class="ql-blockquote"></button>
+              <button class="ql-code-block"></button>
+            </span>
+            <span class="ql-formats">
+              <button class="ql-clean"></button>
+            </span>
+          </div>
+          <div id="quill-editor"></div>
+        </div>
+
+        <!-- Attachments -->
+        <div class="form-group">
+          <label>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+            Attachments
+          </label>
+          <div id="drop-zone" class="drop-zone">
+            <div class="drop-zone-content">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <p>Drag & drop files di sini atau <span class="drop-zone-browse">browse</span></p>
+              <p class="drop-zone-hint">Maks 25MB per file, 10 files</p>
+            </div>
+            <input type="file" id="file-input" multiple hidden>
+          </div>
+          <div id="file-list" class="file-list"></div>
+        </div>
+
+        <!-- Schedule & Rate Limiting -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Schedule (Opsional)
+            </label>
+            <input id="schedule-time" type="datetime-local" class="input-field">
+          </div>
+          <div class="form-group">
+            <label>Batch Size</label>
+            <input id="batch-size" type="number" class="input-field input-small" value="10" min="1" max="100">
+          </div>
+          <div class="form-group">
+            <label>Interval (menit)</label>
+            <input id="interval-minutes" type="number" class="input-field input-small" value="10" min="1" max="60">
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button id="btn-send-test" class="btn btn-test" onclick="sendTest()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Send Test
+          </button>
+          <button id="btn-schedule" class="btn btn-schedule" onclick="scheduleEmail()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Schedule
+          </button>
+          <button id="btn-send-blast" class="btn btn-blast" onclick="sendBlast()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Send Blast
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Templates + Status -->
+    <aside class="sidebar-section">
+      <!-- Blast Progress -->
+      <div id="blast-progress-card" class="card card-progress" style="display:none;">
+        <div class="card-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Blast Progress
+          </h2>
+          <button class="btn btn-sm btn-danger" id="btn-cancel-blast" onclick="cancelBlast()">Cancel</button>
+        </div>
+        <div class="progress-info">
+          <div class="progress-bar-wrapper">
+            <div id="blast-progress-bar" class="progress-bar" style="width:0%"></div>
+          </div>
+          <div class="progress-stats">
+            <span id="blast-sent">0</span> / <span id="blast-total">0</span> sent
+            <span class="progress-failed" id="blast-failed-wrap" style="display:none;">
+              (<span id="blast-failed">0</span> failed)
+            </span>
+          </div>
+          <div class="progress-meta">
+            <span id="blast-status-text" class="badge badge-running">Running</span>
+            <span id="blast-batch-info">Batch 0/0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scheduled Emails -->
+      <div id="scheduled-card" class="card" style="display:none;">
+        <div class="card-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Scheduled
+          </h2>
+        </div>
+        <div id="scheduled-list" class="scheduled-list"></div>
+      </div>
+
+      <!-- Templates -->
+      <div class="card">
+        <div class="card-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            Templates
+          </h2>
+          <button class="btn btn-sm btn-accent" onclick="saveTemplate()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Current
+          </button>
+        </div>
+        <div id="templates-list" class="templates-list">
+          <div class="empty-state">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <p>Belum ada template tersimpan</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Log -->
+      <div class="card">
+        <div class="card-header">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Status Log
+          </h2>
+          <button class="btn btn-sm btn-ghost" onclick="clearStatus()">Clear</button>
+        </div>
+        <div id="status-log" class="status-log">
+          <div class="empty-state">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <p>Belum ada aktivitas pengiriman</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- SMTP Config Modal -->
+  <div id="smtp-modal" class="modal-overlay" onclick="closeModalOnOverlay(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          SMTP Configuration
+        </h2>
+        <button class="modal-close" onclick="closeModal('smtp-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="provider-selector">
+          <button class="provider-btn active" data-provider="gmail" onclick="selectProvider('gmail')">
+            <span class="provider-icon">📧</span> Gmail
+          </button>
+          <button class="provider-btn" data-provider="outlook" onclick="selectProvider('outlook')">
+            <span class="provider-icon">📨</span> Outlook
+          </button>
+          <button class="provider-btn" data-provider="custom" onclick="selectProvider('custom')">
+            <span class="provider-icon">⚙️</span> Custom
+          </button>
+        </div>
+        <div id="custom-smtp-fields" style="display:none;">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="smtp-host">SMTP Host</label>
+              <input id="smtp-host" type="text" class="input-field" placeholder="smtp.example.com">
+            </div>
+            <div class="form-group">
+              <label for="smtp-port">Port</label>
+              <input id="smtp-port" type="number" class="input-field input-small" value="587">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input id="smtp-secure" type="checkbox"> Use SSL/TLS (port 465)
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="smtp-email">Email Address</label>
+          <input id="smtp-email" type="email" class="input-field" placeholder="your-email@gmail.com">
+        </div>
+        <div class="form-group">
+          <label for="smtp-password">
+            Password / App Password
+            <span class="label-hint" id="password-hint">(Gmail: gunakan App Password)</span>
+          </label>
+          <div class="input-password-wrap">
+            <input id="smtp-password" type="password" class="input-field" placeholder="••••••••••••">
+            <button type="button" class="btn-toggle-pw" onclick="togglePassword()">
+              <svg id="pw-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="pw-eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="smtp-status-msg" class="smtp-status-msg"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('smtp-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="connectSMTP()" id="btn-connect-smtp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Connect
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Test Email Modal -->
+  <div id="test-modal" class="modal-overlay" onclick="closeModalOnOverlay(event)">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send Test Email
+        </h2>
+        <button class="modal-close" onclick="closeModal('test-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="test-email">Kirim test ke email:</label>
+          <input id="test-email" type="email" class="input-field" placeholder="test-recipient@email.com">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('test-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmSendTest()" id="btn-confirm-test">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send Test
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Template Modal -->
+  <div id="template-modal" class="modal-overlay" onclick="closeModalOnOverlay(event)">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save as Template
+        </h2>
+        <button class="modal-close" onclick="closeModal('template-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="template-name">Nama Template:</label>
+          <input id="template-name" type="text" class="input-field" placeholder="contoh: Newsletter Juli 2026">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('template-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmSaveTemplate()">Save Template</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
